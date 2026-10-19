@@ -1,11 +1,13 @@
 #include <algorithm>
 #include <array>
+#include <atomic>
 #include <cmath>
 #include <cstdint>
 #include <iostream>
 #include <mutex>
 #include <numeric>
 #include <random>
+#include <thread>
 #include <tuple>
 #include <utility>
 #include <vector>
@@ -21,6 +23,13 @@ using IdxVec = std::vector<Idx>;
 using Sta = std::tuple<IdxVec, Nrg>;
 using Pos = std::array<Idx, 2>;
 constexpr Idx kMaxN = 1000;
+
+inline bool operator<(const Sta& a, const Sta& b) {
+  return std::get<Nrg>(a) < std::get<Nrg>(b);
+}
+
+const unsigned worker_count = std::max(1u, std::thread::hardware_concurrency());
+constexpr std::size_t kTasks = 24;
 
 // Initialized at the very beginning of the program, and read-only thereafter.
 Idx n;
@@ -108,11 +117,25 @@ int main() {
   std::cin >> n;
   for (Idx i = 1; i <= n; ++i) std::cin >> a[i];
 
-  Sta sta_ans;
-  sta_ans = SA();
-  const auto& [p, ans] = sta_ans;
-  for (Idx i = 1; i <= n; ++i) std::cout << p[i] << ' ';
-  std::cout << std::endl;
+  std::vector<Sta> results(kTasks);
+  std::atomic<std::size_t> next_task{0};
+  auto worker = [&] {
+    while (true) {
+      const std::size_t task =
+          next_task.fetch_add(1, std::memory_order_relaxed);
+      if (task >= kTasks) return;
+      results[task] = SA();
+    }
+  };
+  std::vector<std::thread> workers;
+  workers.reserve(worker_count);
+  for (unsigned i = 0; i < worker_count; ++i) workers.emplace_back(worker);
+  for (auto& t : workers) t.join();
+
+  Sta ans = std::move(results[0]);
+  for (std::size_t i = 1; i < kTasks; ++i)
+    if (results[i] < ans) ans = std::move(results[i]);
+  for (Idx i = 1; i <= n; ++i) std::cout << std::get<IdxVec>(ans)[i] << ' ';
 
   return 0;
 }

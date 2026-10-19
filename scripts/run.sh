@@ -26,7 +26,7 @@ fi
 # Compile
 mkdir -p -- "$(dirname -- "$out")"
 "$cxx" -std=c++17 -O2 -g -fno-omit-frame-pointer \
-	-pedantic-errors -Wall -Wextra -Werror -D_GLIBCXX_ASSERTIONS \
+	-pedantic-errors -Wall -Wextra -Werror -pthread -D_GLIBCXX_ASSERTIONS \
 	-fsanitize=undefined,address -fno-sanitize-recover=all "$src" -o "$out"
 
 # Run
