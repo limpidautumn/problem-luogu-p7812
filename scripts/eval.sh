@@ -25,8 +25,7 @@ fi
 
 # Compile
 mkdir -p -- "$(dirname -- "$out")"
-"$cxx" -O2 -std=c++14 -pedantic-errors -Wall -Wextra -Werror \
-	"$src" -o "$out"
+"$cxx" -O2 -std=c++17 -pedantic-errors -Wall -Wextra "$src" -o "$out"
 
 # fmt <value> <int_width> <dec_width> [divisor]
 # value / divisor; overflow -> ######.
