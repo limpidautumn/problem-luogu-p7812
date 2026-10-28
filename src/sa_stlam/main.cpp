@@ -2,10 +2,13 @@
 
 #include <algorithm>
 #include <array>
+#include <atomic>
 #include <cstdint>
 #include <iostream>
+#include <mutex>
 #include <numeric>
 #include <random>
+#include <thread>
 #include <vector>
 
 using Idx = std::uint16_t;
@@ -15,9 +18,20 @@ using IdxVec = std::vector<Idx>;
 using Pos = std::array<Idx, 2>;
 constexpr Idx kMaxN = 1000;
 
+const unsigned worker_count = std::max(1u, std::thread::hardware_concurrency());
+constexpr std::size_t kTasks = 24;
+constexpr std::size_t kIterationBudget = 20'000'000;
+
 // Initialized at the very beginning of the program, and read-only thereafter.
 Idx n;
 std::array<Val, kMaxN + 1> a;
+
+std::uint64_t GetSeed() {
+  static std::mutex mtx;
+  static std::random_device rd;
+  std::lock_guard lock(mtx);
+  return (std::uint64_t(rd()) << 32) | rd();
+}
 
 class Problem : public stlam::ProblemBase {
  public:
@@ -87,9 +101,28 @@ int main() {
   std::cin >> n;
   for (Idx i = 1; i <= n; ++i) std::cin >> a[i];
   Problem problem;
-  stlam::SelfTuningLam<Problem> annealer(problem, 42);
-  auto [p, cost] = annealer.Run(1e7);
-  for (Idx i = 1; i <= n; ++i) std::cout << p[i] << " ";
+
+  std::vector<Problem::Solution> results(kTasks);
+  std::atomic<std::size_t> next_task{0};
+  auto worker = [&] {
+    while (true) {
+      const std::size_t task =
+          next_task.fetch_add(1, std::memory_order_relaxed);
+      if (task >= kTasks) return;
+      stlam::SelfTuningLam<Problem> annealer(problem, GetSeed());
+      results[task] = annealer.Run(kIterationBudget);
+    }
+  };
+  std::vector<std::thread> workers;
+  workers.reserve(worker_count);
+  for (unsigned i = 0; i < worker_count; ++i) workers.emplace_back(worker);
+  for (auto& t : workers) t.join();
+
+  auto ans = std::move(results[0]);
+  for (std::size_t i = 1; i < kTasks; ++i)
+    if (results[i].cost < ans.cost) ans = std::move(results[i]);
+
+  for (Idx i = 1; i <= n; ++i) std::cout << ans.solution[i] << " ";
   std::cout << "\n";
   return 0;
 }
