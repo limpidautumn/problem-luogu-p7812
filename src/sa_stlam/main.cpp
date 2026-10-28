@@ -1,3 +1,5 @@
+#include <stlam/self_tuning_lam.h>
+
 #include <array>
 #include <cstdint>
 #include <iostream>
@@ -15,8 +17,6 @@ constexpr Idx kMaxN = 1000;
 // Initialized at the very beginning of the program, and read-only thereafter.
 Idx n;
 std::array<Val, kMaxN + 1> a;
-
-// TODO.
 
 int main() {
   std::cin >> n;
