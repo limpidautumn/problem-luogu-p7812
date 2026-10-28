@@ -5,7 +5,7 @@ algorithm=${1:?usage: ${BASH_SOURCE[0]##*/} <algorithm> <input>}
 input=${2:?usage: ${BASH_SOURCE[0]##*/} <algorithm> <input>}
 root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 build=$root/build
-out=$build/$algorithm
+bin=$build/$algorithm
 time_bin="/usr/bin/time"
 
 # Check CMake
@@ -25,4 +25,4 @@ cmake -S "$root" -B "$build" -DCMAKE_BUILD_TYPE=Debug
 cmake --build "$build" --target "$algorithm" --parallel "$(nproc)"
 
 # Run
-"$time_bin" -f "\n---\ntime=%es mem=%MKiB exit=%x" "$out" <"$input"
+"$time_bin" -f "\n---\ntime=%es mem=%MKiB exit=%x" "$bin" <"$input"

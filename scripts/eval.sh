@@ -4,7 +4,8 @@ set -euo pipefail
 algorithm=${1:?usage: ${BASH_SOURCE[0]##*/} <algorithm>}
 root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 build=$root/build
-out=$build/$algorithm
+bin=$build/$algorithm
+out=$root/data/out
 checker=$root/scripts/checker.py
 time_bin="/usr/bin/time"
 
@@ -38,20 +39,23 @@ fmt() {
 tmp=$(mktemp -d)
 trap 'rm -rf -- "$tmp"' EXIT
 
+rm -rf -- "$out"
+mkdir -p -- "$out"
+
 total=0
 for i in {1..10}; do
 	input=$root/data/in/$i.in
 	scoring=$root/data/scoring/$i.out
 	t=0 m=0
 
-	if ! "$time_bin" -f '%e %M' -o "$tmp/stat" "$out" <"$input" >"$tmp/output"; then
+	if ! "$time_bin" -f '%e %M' -o "$tmp/stat" "$bin" <"$input" >"$out/$i.out"; then
 		printf 'Test #%02d: Runtime error.\n' "$i"
 		continue
 	fi
 
 	read -r t m <"$tmp/stat" || true
 
-	if ! python3 "$checker" "$input" "$tmp/output" "$scoring" >"$tmp/eval" 2>"$tmp/err" || ! read -r value score <"$tmp/eval"; then
+	if ! python3 "$checker" "$input" "$out/$i.out" "$scoring" >"$tmp/eval" 2>"$tmp/err" || ! read -r value score <"$tmp/eval"; then
 		{
 			printf 'Test #%02d: checker error:\n' "$i"
 			cat -- "$tmp/err"
