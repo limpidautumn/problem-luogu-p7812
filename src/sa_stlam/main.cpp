@@ -11,6 +11,8 @@
 #include <thread>
 #include <vector>
 
+#include <p7812.hpp>
+
 using Idx = std::uint16_t;
 using Val = std::uint16_t;
 using Cost = std::int64_t;  // E(p) = -Ans(p)
@@ -122,6 +124,8 @@ int main() {
   for (std::size_t i = 1; i < kTasks; ++i)
     if (results[i].cost < ans.cost) ans = std::move(results[i]);
 
+  // Cheap 2-opt polish (O(1) per candidate) on top of the SA result.
+  p7812::TwoOptDescent(n, a.data(), ans.solution.data());
   for (Idx i = 1; i <= n; ++i) std::cout << ans.solution[i] << " ";
   std::cout << "\n";
   return 0;

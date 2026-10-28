@@ -12,6 +12,8 @@
 #include <utility>
 #include <vector>
 
+#include <p7812.hpp>
+
 constexpr double kStart = 1e13;
 constexpr double kEnd = 1e3;
 constexpr double kRatio = 1 - 1e-6;
@@ -135,6 +137,9 @@ int main() {
   Sta ans = std::move(results[0]);
   for (std::size_t i = 1; i < kTasks; ++i)
     if (results[i] < ans) ans = std::move(results[i]);
+  // Cheap 2-opt polish: O(1) per candidate, turns a near-optimal SA result
+  // into a 2-opt local optimum (and reaches the optimum on the hard tests).
+  p7812::TwoOptDescent(n, a.data(), std::get<IdxVec>(ans).data());
   for (Idx i = 1; i <= n; ++i) std::cout << std::get<IdxVec>(ans)[i] << ' ';
 
   return 0;
