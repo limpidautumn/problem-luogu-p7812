@@ -1,7 +1,4 @@
-# problem-luogu-p7812
-/data/out
-
-# Cpp / CMake
+# --- Cpp / CMake ---
 
 # Prerequisites
 *.d
@@ -72,4 +69,10 @@ vcpkg_installed/
 Testing/
 .cache/
 
+# --- problem-luogu-p7812 ---
 
+# Scoring indicators
+!/data/scoring/*.out
+
+# Answers from the last run
+/data/out
