@@ -18,14 +18,14 @@ constexpr double kRatio = 1 - 1e-6;
 
 using Idx = std::uint16_t;
 using Val = std::uint16_t;
-using Nrg = std::int64_t;  // E(p) = -Ans(p)
+using Cost = std::int64_t;  // E(p) = -Ans(p)
 using IdxVec = std::vector<Idx>;
-using Sta = std::tuple<IdxVec, Nrg>;
+using Sta = std::tuple<IdxVec, Cost>;
 using Pos = std::array<Idx, 2>;
 constexpr Idx kMaxN = 1000;
 
 inline bool operator<(const Sta& a, const Sta& b) {
-  return std::get<Nrg>(a) < std::get<Nrg>(b);
+  return std::get<Cost>(a) < std::get<Cost>(b);
 }
 
 const unsigned worker_count = std::max(1u, std::thread::hardware_concurrency());
@@ -51,11 +51,11 @@ std::mt19937_64& GetRng() {
 inline Idx Prev(Idx i) { return i == 1 ? n : i - 1; }
 inline Idx Next(Idx i) { return i == n ? 1 : i + 1; }
 
-Nrg CalcNrgContribution(const IdxVec& p, const Idx i) {
-  return -static_cast<Nrg>(p[i]) * a[p[Prev(i)]] * a[p[i]] * a[p[Next(i)]];
+Cost CalcNrgContribution(const IdxVec& p, const Idx i) {
+  return -static_cast<Cost>(p[i]) * a[p[Prev(i)]] * a[p[i]] * a[p[Next(i)]];
 }
-Nrg CalcNrg(const IdxVec& p) {
-  Nrg nrg = 0;
+Cost CalcNrg(const IdxVec& p) {
+  Cost nrg = 0;
   for (Idx i = 1; i <= n; ++i) nrg += CalcNrgContribution(p, i);
   return nrg;
 }
@@ -81,7 +81,7 @@ void ApplySwap(Sta& sta, Pos pos) {
   for (auto it = affected.begin(); it != last; ++it)
     nrg += CalcNrgContribution(p, *it);
 }
-void ApplySwap(Sta& sta, Pos pos, Nrg e_n) {
+void ApplySwap(Sta& sta, Pos pos, Cost e_n) {
   auto& [p, e] = sta;
   std::swap(p[pos[0]], p[pos[1]]);
   e = e_n;
